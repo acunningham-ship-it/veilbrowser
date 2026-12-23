@@ -134,6 +134,16 @@ await browser.close();   // DETACHES ONLY — never kills a browser it didn't st
 This matters because Google, Reddit, Meta and TikTok score the **session**, not the IP: an
 established profile passes where a fresh one hits a wall.
 
+**Roar (CEF browser).** Roar is a CEF browser for macOS whose CDP endpoint is always on at
+`127.0.0.1:9222` and gated behind an `X-Roar-Token` header. It never writes
+`DevToolsActivePort`, and every launch records the browser URL in the newest `*.cdp.json`
+under `~/Library/Application Support/Roar/agent-mcp/`. `Browser.connect("127.0.0.1:9222")`
+reaches it, but the header-less `/json/version` fetch answers 403 ("Is Chrome running with
+--remote-debugging-port, and is the port right?"), and passing the `ws://` URL straight in
+meets the same wall at the upgrade ("CDP socket error"), because the dial sends no headers.
+Verified live on 2026-12-23. Two ways to close the gap: send `X-Roar-Token` on the fetch and
+on the upgrade, or let Roar exempt loopback clients from the token.
+
 > ### ⚠️ The profile becomes part of your agent's security boundary
 >
 > This is the real cost of attaching, and it is worth stating plainly rather than leaving in
